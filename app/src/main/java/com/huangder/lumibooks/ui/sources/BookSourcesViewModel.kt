@@ -146,11 +146,10 @@ class BookSourcesViewModel : ViewModel() {
                         .url(cleanUrl)
                         .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Lumi/1.0")
                         .build()
-                    val response = okHttpClient.newCall(request).execute()
-                    if (!response.isSuccessful) {
-                        error("网络请求失败: HTTP ${response.code}")
+                    okHttpClient.newCall(request).execute().use { response ->
+                        check(response.isSuccessful) { "网络请求失败: HTTP ${response.code}" }
+                        response.body?.string() ?: error("书源响应内容为空")
                     }
-                    response.body?.string() ?: error("书源响应内容为空")
                 }
                 prepareImportFromJson(body)
             } catch (e: Exception) {
@@ -175,10 +174,10 @@ class BookSourcesViewModel : ViewModel() {
         viewModelScope.launch {
             _loading.value = true
             try {
-                val currentSources = allSources.value
+                val currentSources = withContext(Dispatchers.IO) { appDb.bookSourceDao.all() }
                 val existingUrls = currentSources.map { it.bookSourceUrl }.toSet()
 
-                val finalSources = sources.map { src ->
+                val finalSources = sources.distinctBy { it.bookSourceUrl }.map { src ->
                     val groupStr = targetGroup?.trim()
                     val finalGroup = if (!groupStr.isNullOrBlank()) {
                         val existingGroups = src.bookSourceGroup
@@ -203,9 +202,11 @@ class BookSourcesViewModel : ViewModel() {
                 if (toSave.isEmpty()) {
                     _operationMessage.value = "未导入任何书源（目标书源已全部存在且未选择覆盖）"
                 } else {
-                    BookSourceRepository.saveAll(toSave)
+                    BookSourceRepository.saveAll(toSave).getOrThrow()
                     refreshTick.value++
-                    _operationMessage.value = "成功导入 ${toSave.size} 个书源"
+                    val updated = toSave.count { it.bookSourceUrl in existingUrls }
+                    val skipped = sources.size - toSave.size
+                    _operationMessage.value = "新增 ${toSave.size - updated} 个，覆盖 $updated 个，跳过 $skipped 个书源"
                 }
             } catch (e: Exception) {
                 _operationMessage.value = "导入失败：${e.message}"

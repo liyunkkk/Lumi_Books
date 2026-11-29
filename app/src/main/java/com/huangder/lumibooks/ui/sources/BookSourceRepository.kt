@@ -35,6 +35,9 @@ object BookSourceRepository {
             if (sources.isEmpty()) {
                 error("未解析到任何书源，请检查 JSON 格式")
             }
+            require(sources.all { it.bookSourceUrl.isNotBlank() && it.bookSourceName.isNotBlank() }) {
+                "含缺少名称或地址的书源，未导入任何书源"
+            }
             appDb.bookSourceDao.insert(*sources.toTypedArray())
             sources.size
         }
@@ -52,11 +55,10 @@ object BookSourceRepository {
                 .url(cleanUrl)
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Lumi/1.0")
                 .build()
-            val response = okHttpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                error("网络请求失败: HTTP ${response.code}")
+            val body = okHttpClient.newCall(request).execute().use { response ->
+                check(response.isSuccessful) { "网络请求失败: HTTP ${response.code}" }
+                response.body?.string() ?: error("书源响应内容为空")
             }
-            val body = response.body?.string() ?: error("书源响应内容为空")
             importFromJson(body).getOrThrow()
         }
     }
@@ -69,6 +71,9 @@ object BookSourceRepository {
 
     suspend fun saveAll(sources: List<BookSource>): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
+            require(sources.all { it.bookSourceUrl.isNotBlank() && it.bookSourceName.isNotBlank() }) {
+                "含缺少名称或地址的书源，未导入任何书源"
+            }
             appDb.bookSourceDao.insert(*sources.toTypedArray())
             sources.size
         }

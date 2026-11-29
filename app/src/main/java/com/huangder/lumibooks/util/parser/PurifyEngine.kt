@@ -68,7 +68,7 @@ object PurifyEngine {
                 if (!rule.isEnabled || rule.pattern.isEmpty()) continue
                 result = if (rule.isRegex) {
                     try {
-                        rule.regex.replace(result, rule.replacement)
+                        BoundedTextReplacement.replace(result, rule.pattern, rule.replacement, rule.getValidTimeoutMillisecond())
                     } catch (_: Exception) {
                         result
                     }
@@ -95,7 +95,7 @@ object PurifyEngine {
                 if (!rule.isEnabled || rule.pattern.isEmpty()) continue
                 result = if (rule.isRegex) {
                     try {
-                        rule.regex.replace(result, rule.replacement)
+                        BoundedTextReplacement.replace(result, rule.pattern, rule.replacement, rule.getValidTimeoutMillisecond())
                     } catch (_: Exception) {
                         result
                     }
@@ -115,7 +115,9 @@ object PurifyEngine {
     fun purify(book: Book, chapter: BookChapter, rawContent: String): String {
         if (rawContent.isBlank()) return rawContent
         return try {
-            val contentObj = ContentProcessor.get(book).getContent(
+            val processor = ContentProcessor.get(book)
+            processor.upReplaceRules()
+            val contentObj = processor.getContent(
                 book = book,
                 chapter = chapter,
                 content = rawContent,

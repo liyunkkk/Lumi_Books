@@ -20,16 +20,16 @@ interface ReplaceRuleDao {
 
     @Query(
         """select * from replace_rules where isEnabled = 1 and scopeContent = 1
-        and (scope is null or scope = '' or (scope like '%' || :name || '%' or scope like '%' || :origin || '%'))
-        and (excludeScope is null or (excludeScope not like '%' || :name || '%' and excludeScope not like '%' || :origin || '%'))
+        and (scope is null or scope = '' or ((:name != '' and instr(lower(scope), lower(:name)) > 0) or (:origin != '' and instr(lower(scope), lower(:origin)) > 0)))
+        and (excludeScope is null or ((:name = '' or instr(lower(excludeScope), lower(:name)) = 0) and (:origin = '' or instr(lower(excludeScope), lower(:origin)) = 0)))
         order by sortOrder"""
     )
     fun findEnabledByContentScope(name: String, origin: String): List<ReplaceRule>
 
     @Query(
         """select * from replace_rules where isEnabled = 1 and scopeTitle = 1
-        and (scope is null or scope = '' or (scope like '%' || :name || '%' or scope like '%' || :origin || '%'))
-        and (excludeScope is null or (excludeScope not like '%' || :name || '%' and excludeScope not like '%' || :origin || '%'))
+        and (scope is null or scope = '' or ((:name != '' and instr(lower(scope), lower(:name)) > 0) or (:origin != '' and instr(lower(scope), lower(:origin)) > 0)))
+        and (excludeScope is null or ((:name = '' or instr(lower(excludeScope), lower(:name)) = 0) and (:origin = '' or instr(lower(excludeScope), lower(:origin)) = 0)))
         order by sortOrder"""
     )
     fun findEnabledByTitleScope(name: String, origin: String): List<ReplaceRule>

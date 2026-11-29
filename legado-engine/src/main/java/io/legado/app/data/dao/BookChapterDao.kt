@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import androidx.room.Transaction
 import io.legado.app.data.entities.BookChapter
 import kotlinx.coroutines.flow.Flow
 
@@ -44,6 +45,15 @@ interface BookChapterDao {
 
     @Query("delete from chapters where bookUrl = :bookUrl")
     fun delByBook(bookUrl: String)
+
+    /** Keep the old directory intact if inserting its replacement fails. */
+    @Transaction
+    fun replaceForBook(bookUrl: String, chapters: List<BookChapter>) {
+        require(chapters.isNotEmpty()) { "书源未返回有效目录" }
+        require(chapters.all { it.bookUrl == bookUrl }) { "目录与书籍不匹配" }
+        delByBook(bookUrl)
+        insert(chapters)
+    }
 
     @Query("update chapters set wordCount = :wordCount where bookUrl = :bookUrl and url = :url")
     fun upWordCount(bookUrl: String, url: String, wordCount: String)

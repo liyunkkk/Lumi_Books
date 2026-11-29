@@ -579,6 +579,11 @@ private fun ReplaceRuleEditDialog(
     var isEnabled by remember { mutableStateOf(initialRule.isEnabled) }
 
     var errorText by remember { mutableStateOf<String?>(null) }
+    var sampleText by remember { mutableStateOf("") }
+    var previewText by remember { mutableStateOf<String?>(null) }
+    var previewBusy by remember { mutableStateOf(false) }
+    val previewScope = rememberCoroutineScope()
+    LaunchedEffect(pattern, replacement, isRegex, sampleText) { previewText = null }
 
     LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
@@ -671,6 +676,46 @@ private fun ReplaceRuleEditDialog(
                     Text("启用此规则", fontSize = 14.sp, color = AppColors.TextPrimary)
                     Switch(checked = isEnabled, onCheckedChange = { isEnabled = it })
                 }
+
+                OutlinedTextField(
+                    value = sampleText,
+                    onValueChange = { sampleText = it.take(10_000) },
+                    label = { Text("测试原文（不修改书籍，最多 1 万字）") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 2,
+                    maxLines = 4
+                )
+                TextButton(
+                    enabled = !previewBusy && sampleText.isNotEmpty() && pattern.isNotBlank(),
+                    onClick = {
+                        val input = sampleText
+                        val expression = pattern
+                        val target = replacement
+                        val regex = isRegex
+                        previewBusy = true
+                        previewScope.launch {
+                            try {
+                                val result = withContext(Dispatchers.Default) {
+                                    runCatching {
+                                        if (regex) {
+                                            com.huangder.lumibooks.util.parser.BoundedTextReplacement.replace(
+                                                input, expression, target, 500L
+                                            )
+                                        } else input.replace(expression, target)
+                                    }.fold(
+                                        onSuccess = { if (it == input) "未改变原文" else "替换结果：\n$it" },
+                                        onFailure = { "测试失败：${it.message}" }
+                                    )
+                                }
+                                if (sampleText == input && pattern == expression &&
+                                    replacement == target && isRegex == regex) previewText = result
+                            } finally {
+                                previewBusy = false
+                            }
+                        }
+                    }
+                ) { Text(if (previewBusy) "测试中…" else "预览替换效果") }
+                previewText?.let { Text(it, fontSize = 13.sp, color = AppColors.TextSecondary) }
             }
         },
         confirmButton = {

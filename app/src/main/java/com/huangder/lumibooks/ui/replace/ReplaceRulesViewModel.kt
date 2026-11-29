@@ -58,10 +58,9 @@ class ReplaceRulesViewModel : ViewModel() {
 
     fun loadPresets() {
         viewModelScope.launch(Dispatchers.IO) {
-            val presets = PurifyEngine.getPresetRules()
-            presets.forEach {
-                appDb.replaceRuleDao.insert(it)
-            }
+            val existingIds = appDb.replaceRuleDao.all().map { it.id }.toSet()
+            val missing = PurifyEngine.getPresetRules().filter { it.id !in existingIds }
+            if (missing.isNotEmpty()) appDb.replaceRuleDao.insert(*missing.toTypedArray())
         }
     }
 
@@ -73,10 +72,18 @@ class ReplaceRulesViewModel : ViewModel() {
             } else {
                 listOf(GSON.fromJsonObject<ReplaceRule>(trimmed).getOrThrow())
             }
-            val validRules = importedList.filter { it.pattern.isNotBlank() }
-            if (validRules.isNotEmpty()) {
-                appDb.replaceRuleDao.insert(*validRules.toTypedArray())
-            }
+            require(importedList.isNotEmpty()) { "未解析到净化规则" }
+            require(importedList.all { it.isValid() }) { "含无效净化规则，未导入任何规则" }
+            // Imported IDs belong to another database; never overwrite an existing local rule.
+            val existing = appDb.replaceRuleDao.all()
+            fun key(rule: ReplaceRule) = listOf(
+                rule.name, rule.pattern, rule.replacement, rule.scope.orEmpty(),
+                rule.excludeScope.orEmpty(), rule.isRegex.toString(),
+                rule.scopeTitle.toString(), rule.scopeContent.toString()
+            )
+            val seen = existing.map(::key).toMutableSet()
+            val validRules = importedList.filter { seen.add(key(it)) }.map { it.copy(id = 0L) }
+            if (validRules.isNotEmpty()) appDb.replaceRuleDao.insert(*validRules.toTypedArray())
             validRules.size
         }
     }

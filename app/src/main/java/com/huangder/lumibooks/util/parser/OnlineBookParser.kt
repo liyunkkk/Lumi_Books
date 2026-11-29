@@ -6,7 +6,6 @@ import io.legado.app.help.book.BookHelp
 import io.legado.app.model.webBook.WebBook
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
-import java.util.concurrent.ConcurrentHashMap
 
 /**
  * 在线书源解析器：实现 Lumi BookParser 接口，正文按章懒加载。
@@ -23,7 +22,7 @@ class OnlineBookParser(
     }
 
     private var chapters: List<BookChapter> = emptyList()
-    private val contentCache = ConcurrentHashMap<Int, String>()
+    private val contentCache = ChapterTextCache()
 
     private fun requireBookSource() = appDb.bookSourceDao.getBookSource(
         appDb.bookDao.getBook(engineBookUrl)?.origin ?: ""
@@ -78,8 +77,7 @@ class OnlineBookParser(
             // 3. 将拉取到的目录存入本地数据库，下次打开立即可读
             try {
                 fetchedList.forEach { it.bookUrl = engineBookUrl }
-                appDb.bookChapterDao.delByBook(engineBookUrl)
-                appDb.bookChapterDao.insert(fetchedList)
+                appDb.bookChapterDao.replaceForBook(engineBookUrl, fetchedList)
                 book.totalChapterNum = fetchedList.size
                 appDb.bookDao.update(book)
             } catch (e: Exception) {
@@ -88,6 +86,7 @@ class OnlineBookParser(
             fetchedList
         }
 
+        if (chapters.map { it.url } != list.map { it.url }) contentCache.clear()
         chapters = list
         val chapterList = list.map {
             Chapter(index = it.index, title = it.title, content = "")
@@ -105,7 +104,6 @@ class OnlineBookParser(
     }
 
     override fun getChapterContent(chapterIndex: Int): CharSequence {
-        contentCache[chapterIndex]?.let { return it }
         val chapter = chapters.getOrNull(chapterIndex)
             ?: return "【章节索引越界: $chapterIndex】"
 
@@ -126,7 +124,7 @@ class OnlineBookParser(
 
         val nextUrl = chapters.getOrNull(chapterIndex + 1)?.url
         // 1. 文件级缓存优先：读取已落盘的 .nb 章节文件，命中则跳过网络请求直接秒开
-        val cachedContent = try {
+        val cachedContent = contentCache[chapterIndex] ?: try {
             BookHelp.getContent(book, chapter)
         } catch (_: Exception) {
             null
@@ -140,18 +138,15 @@ class OnlineBookParser(
                     withTimeoutOrNull(NETWORK_TIMEOUT_MS) {
                         WebBook.getContentAwait(source, book, chapter, nextUrl, needSave = true)
                     }
-                } ?: "【正文加载超时】\n网络请求超时，请检查网络或点击重新加载。"
+                } ?: return "【正文加载超时】\n网络请求超时，请检查网络或点击重新加载。"
             } catch (e: Exception) {
-                "【正文加载失败】\n${e.message ?: "未知网络错误"}，请检查网络或切换书源。"
+                return "【正文加载失败】\n${e.message ?: "未知网络错误"}，请检查网络或切换书源。"
             }
         }
-        val content = if (rawContent.startsWith("【正文加载")) {
-            rawContent
-        } else {
-            PurifyEngine.purify(book, chapter, rawContent)
-        }
-        contentCache[chapterIndex] = content
-        return content
+        // Store only successful raw text. Reapply rules so edits do not leave stale purified text.
+        if (rawContent.isBlank()) return "【正文加载失败】书源返回了空正文，请重试或切换书源。"
+        contentCache.put(chapterIndex, rawContent)
+        return PurifyEngine.purify(book, chapter, rawContent)
     }
 
     override fun getChapterHtml(chapterIndex: Int, optimizeLayout: Boolean): String {

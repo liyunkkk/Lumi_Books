@@ -7702,27 +7702,32 @@ class ReaderViewModel @Inject constructor(
 
     fun refreshCurrentOnlineBook() {
         val currentBook = _uiState.value.book ?: return
-        if (!currentBook.filePath.startsWith(OnlineBookParser.SCHEME)) return
+        if (!currentBook.filePath.startsWith(OnlineBookParser.SCHEME) || _isRefreshingOnlineBook.value || _uiState.value.isLoading) return
         viewModelScope.launch {
             _isRefreshingOnlineBook.value = true
             try {
                 val engineBookUrl = currentBook.filePath.removePrefix(OnlineBookParser.SCHEME)
-                withContext(Dispatchers.IO) {
-                    (parser as? OnlineBookParser)?.releaseCache()
+                val (added, total) = withContext(Dispatchers.IO) {
+                    val oldUrls = appDb.bookChapterDao.getChapterList(engineBookUrl).map { it.url }.toSet()
                     val engineBook = appDb.bookDao.getBook(engineBookUrl)
-                    if (engineBook != null) {
-                        val source = appDb.bookSourceDao.getBookSource(engineBook.origin)
-                        if (source != null) {
-                            val newChapters = WebBook.getChapterListAwait(source, engineBook).getOrNull()
-                            if (newChapters != null) {
-                                appDb.bookChapterDao.delByBook(engineBookUrl)
-                                appDb.bookChapterDao.insert(*newChapters.toTypedArray())
-                            }
-                        }
+                        ?: error("在线书记录不存在")
+                    val source = appDb.bookSourceDao.getBookSource(engineBook.origin)
+                        ?: error("书源不存在或已删除")
+                    val newChapters = kotlinx.coroutines.withTimeout(15_000L) {
+                        WebBook.getChapterListAwait(source, engineBook).getOrThrow()
                     }
+                    check(newChapters.isNotEmpty()) { "书源返回空目录，已保留原目录" }
+                    newChapters.forEach { it.bookUrl = engineBookUrl }
+                    appDb.bookChapterDao.replaceForBook(engineBookUrl, newChapters)
+                    (parser as? OnlineBookParser)?.releaseCache()
+                    newChapters.count { it.url !in oldUrls } to newChapters.size
                 }
                 reloadContent()
-                Toast.makeText(context, "数据源已刷新", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, "目录已刷新：新增 $added 章，共 $total 章", Toast.LENGTH_SHORT).show()
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                Toast.makeText(context, "刷新超时，已保留原目录", Toast.LENGTH_SHORT).show()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w("ReaderViewModel", "刷新失败: ${e.message}")
                 Toast.makeText(context, "刷新失败: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -7735,7 +7740,7 @@ class ReaderViewModel @Inject constructor(
     fun searchOtherSourcesForCurrentBook() {
         val currentBook = _uiState.value.book ?: return
         val title = currentBook.title.trim()
-        if (title.isBlank()) return
+        if (title.isBlank() || _isSearchingSources.value) return
         viewModelScope.launch {
             _isSearchingSources.value = true
             _changeSourceList.value = emptyList()
@@ -7752,7 +7757,11 @@ class ReaderViewModel @Inject constructor(
                     maxConcurrency = 6,
                     sourceTimeoutMs = 8000L
                 ) { batch ->
-                    val matched = batch.filter { it.name.trim() == title }
+                    val author = currentBook.author.trim()
+                    val matched = batch.filter {
+                        it.name.trim() == title &&
+                            (author.isBlank() || it.author.isBlank() || it.author.trim() == author)
+                    }.sortedBy { if (author.isNotBlank() && it.author.trim() == author) 0 else 1 }
                     _changeSourceList.value = matched
                 }
             } catch (e: Exception) {
@@ -7764,6 +7773,7 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun switchOnlineSource(targetSearchBook: SearchBook) {
+        if (_uiState.value.isLoading || _isRefreshingOnlineBook.value) return
         val currentBook = _uiState.value.book ?: return
         val oldChapterIndex = _uiState.value.currentChapterIndex
         val oldChapterTitle = _uiState.value.chapterTitles.getOrNull(oldChapterIndex).orEmpty()
@@ -7780,6 +7790,15 @@ class ReaderViewModel @Inject constructor(
                     val parsedContent = candidateParser.parse(newFilePath)
                     if (parsedContent.chapters.isEmpty()) {
                         throw IllegalStateException("目标书源未返回任何章节")
+                    }
+                    val targetIndex = findBestMatchingChapterIndex(
+                        oldChapterTitle, oldChapterIndex, parsedContent.chapters.map { it.title }
+                    )
+                    // A valid directory alone is insufficient: verify the destination body before committing.
+                    val body = candidateParser.getChapterContent(targetIndex).toString()
+                    check(body.isNotBlank() && !body.startsWith("【正文加载") &&
+                        !body.startsWith("【书源不存在") && !body.startsWith("【书籍信息加载失败")) {
+                        "目标章节无法读取，已保留原书源"
                     }
                     val refreshedEngineBook = appDb.bookDao.getBook(newEngineBookUrl) ?: engineBook
                     val nextBook = currentBook.copy(
@@ -7823,6 +7842,8 @@ class ReaderViewModel @Inject constructor(
                     "已换源至「${targetSearchBook.originName.ifBlank { "新书源" }}」",
                     Toast.LENGTH_SHORT
                 ).show()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w("ReaderViewModel", "换源失败: ${e.message}", e)
                 Toast.makeText(context, "换源失败: ${e.message ?: "未知错误"}", Toast.LENGTH_SHORT).show()
