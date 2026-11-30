@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rw_name">Lumi reading card</string>
+    <string name="rw_blurb">Tap to resume. Use Next book to cycle through recent books.</string>
+    <string name="rw_manage">Reading card style</string>
+    <string name="rw_manage_hint">Choose a style for each card on your home screen</string>
+    <string name="rw_instance">Card #%1$d · %2$s</string>
+    <string name="rw_choose_first">Add a reading card to your home screen first.</string>
+    <string name="rw_a">A · Page bookmark</string>
+    <string name="rw_b">B · Cover poster</string>
+    <string name="rw_c">C · Glass lens</string>
+    <string name="rw_a_desc">Separate cover and text, with a fixed reading position.</string>
+    <string name="rw_b_desc">Full-bleed cover with a local scrim behind the text.</string>
+    <string name="rw_c_desc">Only the cover refracts. The text stays sharp.</string>
+    <string name="rw_readable">Solid backing (reduce transparency and reflections)</string>
+    <string name="rw_apply">Apply to this card</string>
+    <string name="rw_kicker">Reading</string>
+    <string name="rw_next">Next book</string>
+    <string name="rw_begin">Start reading</string>
+    <string name="rw_reopen">Open book</string>
+    <string name="rw_chapter">Chapter %1$d</string>
+    <string name="rw_position">Position %1$d</string>
+    <string name="rw_unknown">Progress unavailable</string>
+    <string name="rw_untitled">Untitled</string>
+    <string name="rw_no_books">No book to resume. Tap to open your shelf.</string>
+    <string name="rw_sample_title">Tidal Letters</string>
+    <string name="rw_sample_location">Chapter 12 · Beyond the tide</string>
+    <string name="rw_sample_label">Style preview · Sample book</string>
+    <string name="rw_preview_unavailable">Preview unavailable. You can still save this style.</string>
+</resources>

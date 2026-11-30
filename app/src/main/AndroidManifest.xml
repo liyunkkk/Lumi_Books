@@ -523,12 +523,23 @@
             </intent-filter>
         </receiver>
 
+        <activity
+            android:name=".widget.ReadingWidgetConfigActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:label="@string/rw_manage">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.CoverFlowWidgetProvider"
             android:exported="false"
-            android:label="@string/widget_cover_flow_name">
+            android:label="@string/rw_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

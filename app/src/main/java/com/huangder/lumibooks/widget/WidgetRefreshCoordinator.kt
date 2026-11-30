@@ -4,7 +4,6 @@ import android.content.Context
 import com.huangder.lumibooks.edition.EditionWidgetRefresh
 import com.huangder.lumibooks.data.local.DataStoreManager
 import com.huangder.lumibooks.data.local.dao.BookDao
-import com.huangder.lumibooks.data.local.dao.NoteDao
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
@@ -22,7 +21,6 @@ import kotlinx.coroutines.launch
 class WidgetRefreshCoordinator @Inject constructor(
     @ApplicationContext private val context: Context,
     private val bookDao: BookDao,
-    private val noteDao: NoteDao,
     private val dataStoreManager: DataStoreManager,
     private val editionWidgetRefresh: dagger.Lazy<EditionWidgetRefresh>
 ) {
@@ -35,7 +33,7 @@ class WidgetRefreshCoordinator @Inject constructor(
         editionWidgetRefresh.get().start()
 
         scope.launch {
-            bookDao.observeContinueReadingWidgetData()
+            bookDao.observeReadingCards()
                 .distinctUntilChanged()
                 .debounce(REFRESH_DEBOUNCE_MILLIS)
                 .collect {
@@ -43,8 +41,9 @@ class WidgetRefreshCoordinator @Inject constructor(
                 }
         }
         scope.launch {
-            noteDao.observeWidgetQuotes()
+            dataStoreManager.eInkModeEnabled
                 .distinctUntilChanged()
+                .drop(1)
                 .debounce(REFRESH_DEBOUNCE_MILLIS)
                 .collect {
                     CoverFlowWidgetProvider.requestUpdate(context)

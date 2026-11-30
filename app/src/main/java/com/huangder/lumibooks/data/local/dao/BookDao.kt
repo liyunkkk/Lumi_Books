@@ -56,11 +56,15 @@ interface BookDao {
     )
     suspend fun getContinueReadingWidgetData(): ContinueReadingWidgetData?
 
-    @Query(
-        "SELECT id AS bookId, title, author, coverPath, readingProgress, locatorJson " +
-            "FROM books ORDER BY lastReadTime DESC LIMIT :limit"
-    )
+    @Query(READING_CARD_BOOKS)
     suspend fun getRecentCoverFlowBooks(limit: Int = 5): List<CoverFlowBookData>
+
+    // Resolve an old numeric slot against its original ordering *before* filtering hidden books.
+    @Query("SELECT id FROM books ORDER BY lastReadTime DESC LIMIT :limit")
+    suspend fun legacyCoverFlowIds(limit: Int = 5): List<String>
+
+    @Query(READING_CARD_BOOKS)
+    fun observeReadingCards(limit: Int = 5): Flow<List<CoverFlowBookData>>
 
     @Query(
         "SELECT id AS bookId, title, author, coverPath, readingProgress " +
@@ -202,3 +206,7 @@ interface BookDao {
     @Query("UPDATE books SET readingProgress = :progress, locatorJson = :locatorJson WHERE id = :bookId")
     suspend fun updateReadingPosition(bookId: String, progress: Float, locatorJson: String?)
 }
+
+private const val READING_CARD_BOOKS = "SELECT id AS bookId, title, author, coverPath, readingProgress, locatorJson " +
+    "FROM books WHERE isHidden = 0 AND isArchived = 0 AND isMissing = 0 AND isCloudOnly = 0 " +
+    "ORDER BY lastReadTime DESC, id ASC LIMIT :limit"

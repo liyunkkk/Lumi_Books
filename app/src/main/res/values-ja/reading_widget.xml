@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rw_name">Lumi 読書カード</string>
+    <string name="rw_blurb">カードをタップして読書を再開。切替で最近の本を選べます。</string>
+    <string name="rw_manage">読書カードのスタイル</string>
+    <string name="rw_manage_hint">ホーム画面のカードごとに設定します</string>
+    <string name="rw_instance">カード #%1$d · %2$s</string>
+    <string name="rw_choose_first">まず読書カードをホーム画面に追加してください。</string>
+    <string name="rw_a">A · ページしおり</string>
+    <string name="rw_b">B · 表紙ポスター</string>
+    <string name="rw_c">C · ガラスレンズ</string>
+    <string name="rw_a_desc">表紙と文字を分け、進捗を見やすく表示します。</string>
+    <string name="rw_b_desc">表紙を背景にし、文字にはグラデーションを重ねます。</string>
+    <string name="rw_c_desc">レンズで表紙だけを屈折させます。</string>
+    <string name="rw_readable">不透明にする（反射を抑える）</string>
+    <string name="rw_apply">このカードに適用</string>
+    <string name="rw_kicker">読書中</string>
+    <string name="rw_next">切替</string>
+    <string name="rw_begin">読み始める</string>
+    <string name="rw_reopen">本を開く</string>
+    <string name="rw_chapter">第 %1$d 章</string>
+    <string name="rw_position">位置 %1$d</string>
+    <string name="rw_unknown">進捗不明</string>
+    <string name="rw_untitled">無題</string>
+    <string name="rw_no_books">再開できる本がありません。タップして本棚へ。</string>
+    <string name="rw_sample_title">潮の便り</string>
+    <string name="rw_sample_location">第12章 · 潮騒の向こう</string>
+    <string name="rw_sample_label">スタイルのプレビュー · サンプル</string>
+    <string name="rw_preview_unavailable">プレビューは表示できませんが、設定は保存できます。</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rw_name">Lumi 在讀卡</string>
+    <string name="rw_blurb">點卡片繼續閱讀，點「換書」輪換最近在讀。</string>
+    <string name="rw_manage">在讀卡樣式</string>
+    <string name="rw_manage_hint">分別設定桌面上的每一張在讀卡</string>
+    <string name="rw_instance">在讀卡 #%1$d · %2$s</string>
+    <string name="rw_choose_first">請先將在讀卡新增到桌面。</string>
+    <string name="rw_a">A · 頁邊書籤</string>
+    <string name="rw_b">B · 封面海報</string>
+    <string name="rw_c">C · 水鏡書窗</string>
+    <string name="rw_a_desc">封面與文字分欄，書名和進度位置固定。</string>
+    <string name="rw_b_desc">以封面鋪滿卡片，在文字區疊上遮罩。</string>
+    <string name="rw_c_desc">鏡片只折射書封，文字保持清晰。</string>
+    <string name="rw_readable">易讀實底（減少透明和反光）</string>
+    <string name="rw_apply">套用至這張卡</string>
+    <string name="rw_kicker">正在讀</string>
+    <string name="rw_next">換書</string>
+    <string name="rw_begin">開始閱讀</string>
+    <string name="rw_reopen">開啟書籍</string>
+    <string name="rw_chapter">第 %1$d 章</string>
+    <string name="rw_position">位置 %1$d</string>
+    <string name="rw_unknown">進度待同步</string>
+    <string name="rw_untitled">未命名書籍</string>
+    <string name="rw_no_books">暫無可續讀的書，點此開啟書架</string>
+    <string name="rw_sample_title">潮汐來信</string>
+    <string name="rw_sample_location">第十二章 · 潮聲以外</string>
+    <string name="rw_sample_label">樣式預覽 · 範例書籍</string>
+    <string name="rw_preview_unavailable">暫時無法顯示預覽，仍可儲存樣式。</string>
+</resources>

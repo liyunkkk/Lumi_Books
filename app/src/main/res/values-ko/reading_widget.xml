@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rw_name">Lumi 독서 카드</string>
+    <string name="rw_blurb">카드를 눌러 이어 읽고, 책 전환으로 최근 책을 고르세요.</string>
+    <string name="rw_manage">독서 카드 스타일</string>
+    <string name="rw_manage_hint">홈 화면의 카드별로 설정합니다</string>
+    <string name="rw_instance">카드 #%1$d · %2$s</string>
+    <string name="rw_choose_first">먼저 홈 화면에 독서 카드를 추가하세요.</string>
+    <string name="rw_a">A · 책갈피</string>
+    <string name="rw_b">B · 표지 포스터</string>
+    <string name="rw_c">C · 유리 렌즈</string>
+    <string name="rw_a_desc">표지와 글을 나누어 제목과 진도를 표시합니다.</string>
+    <string name="rw_b_desc">표지를 카드 배경에 채우고 글 뒤에 음영을 둡니다.</string>
+    <string name="rw_c_desc">렌즈는 표지만 굴절시키고 글은 선명하게 유지합니다.</string>
+    <string name="rw_readable">불투명 배경 (투명도와 반사 줄이기)</string>
+    <string name="rw_apply">이 카드에 적용</string>
+    <string name="rw_kicker">읽는 중</string>
+    <string name="rw_next">책 전환</string>
+    <string name="rw_begin">읽기 시작</string>
+    <string name="rw_reopen">책 열기</string>
+    <string name="rw_chapter">제%1$d장</string>
+    <string name="rw_position">위치 %1$d</string>
+    <string name="rw_unknown">진도 정보 없음</string>
+    <string name="rw_untitled">제목 없음</string>
+    <string name="rw_no_books">이어 읽을 책이 없습니다. 눌러서 서재를 여세요.</string>
+    <string name="rw_sample_title">밀물의 편지</string>
+    <string name="rw_sample_location">12장 · 파도 소리 너머</string>
+    <string name="rw_sample_label">스타일 미리보기 · 예시 도서</string>
+    <string name="rw_preview_unavailable">미리보기를 표시할 수 없지만 스타일을 저장할 수 있습니다.</string>
+</resources>

@@ -3,6 +3,7 @@ import android.content.Context
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import androidx.compose.material.icons.outlined.Widgets
+import com.huangder.lumibooks.widget.ReadingWidgetConfigActivity
 import com.huangder.lumibooks.widget.CoverFlowWidgetProvider
 import androidx.compose.material.icons.outlined.CleaningServices
 import io.legado.app.data.appDb
@@ -1415,12 +1416,16 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
             }
             Spacer(Modifier.height(14.dp))
             WidgetPinActionRow(
-                title = stringResource(R.string.widget_cover_flow_name),
+                title = stringResource(R.string.rw_name),
                 sizeTag = stringResource(R.string.widget_size_cover_flow),
-                description = stringResource(R.string.widget_cover_flow_desc_short),
+                description = stringResource(R.string.rw_blurb),
                 isRecommended = true,
                 onPin = { pinAppWidget(context, CoverFlowWidgetProvider::class.java) }
             )
+            SettingsNavigationRow(
+                label = stringResource(R.string.rw_manage),
+                supportingText = stringResource(R.string.rw_manage_hint)
+            ) { ReadingWidgetConfigActivity.openFromSettings(context) }
             // —— 小组件外观：背景不透明度 ——
             Spacer(Modifier.height(4.dp))
             SettingsDivider()
